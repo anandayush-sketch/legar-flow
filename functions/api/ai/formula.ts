@@ -1,6 +1,7 @@
 interface PagesContext {
   request: Request;
   env: {
+    GEMINI_API_KEY1?: string;
     GEMINI_API_KEY?: string;
     GEMINI_MODEL?: string;
   };
@@ -8,10 +9,12 @@ interface PagesContext {
 
 export async function onRequestPost(context: PagesContext): Promise<Response> {
   try {
-    const apiKey = context.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    const apiKey = [context.env.GEMINI_API_KEY1, context.env.GEMINI_API_KEY]
+      .find((v) => v && v.trim() && v !== 'MY_GEMINI_API_KEY')
+      ?.trim();
+    if (!apiKey) {
       return Response.json(
-        { error: 'GEMINI_API_KEY is not configured in Cloudflare Pages environment secrets.' },
+        { error: 'GEMINI_API_KEY1 is not configured in Cloudflare environment secrets.' },
         { status: 503 }
       );
     }
