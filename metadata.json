@@ -1,0 +1,6 @@
+{
+  "name": "LedgerFlow — Trial Balance & Audit Automation",
+  "description": "Semi-automated accounting platform transforming raw journal entries into verified General Ledgers and reconciled Trial Balances with AI formula sandboxing and full audit trails.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
