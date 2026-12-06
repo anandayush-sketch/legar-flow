@@ -159,8 +159,50 @@ export const FormulaAssistantView: React.FC<FormulaAssistantViewProps> = ({
           </div>
 
           <div>
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              <span className="text-[11px] font-medium text-slate-500">Quick examples:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('generate');
+                  setPrompt('Calculate total Asset account closing balances.');
+                  setCurrentFormula('');
+                  setSandboxInput('=SUMIF(CATEGORY, "Asset", CLOSING_BALANCE)');
+                  handleRunSandboxTest('=SUMIF(CATEGORY, "Asset", CLOSING_BALANCE)');
+                }}
+                className="px-2 py-0.5 text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded hover:bg-emerald-100"
+              >
+                Total Assets
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('debug');
+                  setPrompt('Check why this formula diverges from Debit minus Credit.');
+                  setCurrentFormula('=SUM(DEBIT) + SUM(CREDIT)');
+                  setSandboxInput('=SUM(DEBIT) - SUM(CREDIT)');
+                  handleRunSandboxTest('=SUM(DEBIT) - SUM(CREDIT)');
+                }}
+                className="px-2 py-0.5 text-[11px] font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded hover:bg-slate-100"
+              >
+                Check Debit - Credit
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('explain');
+                  setPrompt('Explain what this formula checks in plain English.');
+                  setCurrentFormula('=IF(ABS(SUM(DEBIT)-SUM(CREDIT))<0.01, 1, 0)');
+                  setSandboxInput('=COUNT(DEBIT)');
+                  handleRunSandboxTest('=COUNT(DEBIT)');
+                }}
+                className="px-2 py-0.5 text-[11px] font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded hover:bg-slate-100"
+              >
+                Count Entries
+              </button>
+            </div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Formula Goal or Review Request
+              What do you want the formula to calculate or check?
             </label>
             <textarea
               value={prompt}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Download, Settings2, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Download, Settings2, XCircle } from 'lucide-react';
 import {
   ChartAccount,
   GeneralLedgerAccount,
@@ -8,6 +8,7 @@ import {
 } from '../types/accounting';
 import { exportTrialBalanceCsv, exportTrialBalanceXlsx } from '../engine/exportUtils';
 import { formatCurrency, StatusIndicator } from './StatusIndicator';
+import { NavTabId } from './OverviewDashboard';
 
 interface TrialBalanceViewProps {
   trialBalance: TrialBalanceReport;
@@ -15,6 +16,7 @@ interface TrialBalanceViewProps {
   chartOfAccounts: ChartAccount[];
   onToggleNormalBalance: (accountCode: string, nextNormal: NormalBalance) => void;
   onUpdateOpeningBalance: (accountCode: string, openingBalance: number) => void;
+  onNavigate: (tab: NavTabId) => void;
 }
 
 export const TrialBalanceView: React.FC<TrialBalanceViewProps> = ({
@@ -23,6 +25,7 @@ export const TrialBalanceView: React.FC<TrialBalanceViewProps> = ({
   chartOfAccounts,
   onToggleNormalBalance,
   onUpdateOpeningBalance,
+  onNavigate,
 }) => {
   const [showRulesConfig, setShowRulesConfig] = useState(false);
 
@@ -31,10 +34,10 @@ export const TrialBalanceView: React.FC<TrialBalanceViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Structured Trial Balance
+            Step 5: Trial Balance Report
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Generated deterministically from verified General Ledger closing balances with configurable normal-balance rules.
+            Lists every account&rsquo;s closing Debit or Credit balance. Total Debits must equal Total Credits ($0.00 difference).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -44,7 +47,7 @@ export const TrialBalanceView: React.FC<TrialBalanceViewProps> = ({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap"
           >
             <Settings2 className="w-3.5 h-3.5" />
-            {showRulesConfig ? 'Hide Normal-Balance Rules' : 'Configure Normal-Balance Rules'}
+            {showRulesConfig ? 'Hide Opening Balances & Rules' : 'Set Opening Balances & Rules'}
           </button>
           <button
             type="button"
@@ -61,6 +64,14 @@ export const TrialBalanceView: React.FC<TrialBalanceViewProps> = ({
           >
             <Download className="w-3.5 h-3.5" />
             Export Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('reports')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 border border-slate-300 rounded-md hover:bg-slate-200 whitespace-nowrap"
+          >
+            All Exports
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>

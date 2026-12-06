@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Check, Loader2, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, Loader2, Sparkles, X } from 'lucide-react';
 import {
   ReconciliationDiscrepancy,
   ReconciliationReport,
   TrialBalanceReport,
 } from '../types/accounting';
 import { formatCurrency, StatusIndicator } from './StatusIndicator';
+import { NavTabId } from './OverviewDashboard';
 
 interface AiReconcileInsight {
   discrepancyId: string;
@@ -19,6 +20,7 @@ interface ReconciliationViewProps {
   trialBalance: TrialBalanceReport;
   onApproveDiscrepancy: (discrepancy: ReconciliationDiscrepancy) => void;
   onRejectDiscrepancy: (discrepancy: ReconciliationDiscrepancy) => void;
+  onNavigate: (tab: NavTabId) => void;
 }
 
 export const ReconciliationView: React.FC<ReconciliationViewProps> = ({
@@ -26,6 +28,7 @@ export const ReconciliationView: React.FC<ReconciliationViewProps> = ({
   trialBalance,
   onApproveDiscrepancy,
   onRejectDiscrepancy,
+  onNavigate,
 }) => {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -81,21 +84,31 @@ export const ReconciliationView: React.FC<ReconciliationViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            AI-Assisted Reconciliation
+            Step 4: Match &amp; Reconcile Differences
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Reconciles raw journal totals against posted General Ledger movements. AI recommendations remain suggestions until explicitly approved.
+            Compares your original backup against the working copy and General Ledger to make sure no entries were missed or doubled.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleRunAiAnalysis}
-          disabled={aiLoading || report.discrepancies.length === 0}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
-        >
-          {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-          Run AI Discrepancy Analysis
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleRunAiAnalysis}
+            disabled={aiLoading || report.discrepancies.length === 0}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+          >
+            {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            Explain with AI
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('trial-balance')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 whitespace-nowrap"
+          >
+            Next: Trial Balance
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Side-by-Side Totals Comparison */}

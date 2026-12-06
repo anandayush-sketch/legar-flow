@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   FlaskConical,
   GitCompare,
+  HelpCircle,
   LayoutDashboard,
   Menu,
   Scale,
@@ -48,22 +49,37 @@ import { ReconciliationView } from './components/ReconciliationView';
 import { TrialBalanceView } from './components/TrialBalanceView';
 import { AuditTrailView } from './components/AuditTrailView';
 import { ReportsExportsView } from './components/ReportsExportsView';
+import { HelpGuideModal } from './components/HelpGuideModal';
 
-const NAV_ITEMS: { id: NavTabId; label: string; Icon: React.FC<{ className?: string }> }[] = [
-  { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { id: 'import', label: 'Import Journal Entries', Icon: FileSpreadsheet },
-  { id: 'validation', label: 'Data Validation', Icon: AlertTriangle },
-  { id: 'ledger', label: 'General Ledger', Icon: BookOpen },
-  { id: 'formulas', label: 'AI Formula Assistant', Icon: FlaskConical },
-  { id: 'reconciliation', label: 'Reconciliation', Icon: GitCompare },
-  { id: 'trial-balance', label: 'Trial Balance', Icon: Scale },
-  { id: 'audit', label: 'Audit Trail', Icon: ShieldCheck },
-  { id: 'reports', label: 'Reports & Exports', Icon: Download },
+type NavGroup = 'overview' | 'workflow' | 'tools';
+
+const NAV_ITEMS: {
+  id: NavTabId;
+  label: string;
+  group: NavGroup;
+  Icon: React.FC<{ className?: string }>;
+}[] = [
+  { id: 'dashboard', label: 'Overview', group: 'overview', Icon: LayoutDashboard },
+  { id: 'import', label: '1. Add & Import Entries', group: 'workflow', Icon: FileSpreadsheet },
+  { id: 'validation', label: '2. Check Errors', group: 'workflow', Icon: AlertTriangle },
+  { id: 'ledger', label: '3. General Ledger', group: 'workflow', Icon: BookOpen },
+  { id: 'reconciliation', label: '4. Match & Reconcile', group: 'workflow', Icon: GitCompare },
+  { id: 'trial-balance', label: '5. Trial Balance', group: 'workflow', Icon: Scale },
+  { id: 'formulas', label: 'AI Formula Helper', group: 'tools', Icon: FlaskConical },
+  { id: 'audit', label: 'Audit History', group: 'tools', Icon: ShieldCheck },
+  { id: 'reports', label: 'Download & Export', group: 'tools', Icon: Download },
+];
+
+const NAV_SECTIONS: { key: NavGroup; heading?: string }[] = [
+  { key: 'overview' },
+  { key: 'workflow', heading: 'Workflow Steps' },
+  { key: 'tools', heading: 'Tools & Exports' },
 ];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTabId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   // Immutable raw snapshot vs human-approved working dataset (starts completely clean)
   const [rawRows, setRawRows] = useState<JournalEntryRow[]>([]);
@@ -622,38 +638,47 @@ export default function App() {
             LedgerFlow
           </span>
         </div>
-        <nav aria-label="Primary Navigation" className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map(({ id, label, Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                  active
-                    ? 'bg-emerald-50 text-emerald-900'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${active ? 'text-emerald-700' : 'text-slate-400'}`}
-                  />
-                  <span className="truncate">{label}</span>
-                </span>
-                {id === 'validation' && openErrorsCount > 0 && (
-                  <span className="font-mono text-[11px] font-semibold text-red-700">
-                    {openErrorsCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <nav aria-label="Primary Navigation" className="flex-1 p-3 space-y-4 overflow-y-auto">
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.key} className="space-y-1">
+              {section.heading && (
+                <p className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {section.heading}
+                </p>
+              )}
+              {NAV_ITEMS.filter((item) => item.group === section.key).map(({ id, label, Icon }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveTab(id)}
+                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-emerald-50 text-emerald-900'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Icon
+                        className={`w-4 h-4 shrink-0 ${active ? 'text-emerald-700' : 'text-slate-400'}`}
+                      />
+                      <span className="truncate">{label}</span>
+                    </span>
+                    {id === 'validation' && openErrorsCount > 0 && (
+                      <span className="font-mono text-[11px] font-semibold text-red-700">
+                        {openErrorsCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
         <div className="p-4 border-t border-slate-200 text-[11px] text-slate-500 space-y-1">
-          <p className="font-medium text-slate-700">Accounting Integrity Lock</p>
-          <p>Raw entries preserved · AI sandboxed</p>
+          <p className="font-medium text-slate-700">Safe Accounting Controls</p>
+          <p>Originals locked · Approvals tracked</p>
         </div>
       </aside>
 
@@ -676,26 +701,35 @@ export default function App() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-              {NAV_ITEMS.map(({ id, label, Icon }) => {
-                const active = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium rounded-md ${
-                      active ? 'bg-emerald-50 text-emerald-900' : 'text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
+            <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
+              {NAV_SECTIONS.map((section) => (
+                <div key={section.key} className="space-y-1">
+                  {section.heading && (
+                    <p className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      {section.heading}
+                    </p>
+                  )}
+                  {NAV_ITEMS.filter((item) => item.group === section.key).map(({ id, label, Icon }) => {
+                    const active = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium rounded-md ${
+                          active ? 'bg-emerald-50 text-emerald-900' : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
           </aside>
         </div>
@@ -723,19 +757,34 @@ export default function App() {
 
           {/* Zone 2: Unboxed Inline Pipeline Summary */}
           <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 whitespace-nowrap">
-            <span>{rawRows.length} raw lines</span>
-            <span aria-hidden="true">·</span>
-            <span className={openErrorsCount > 0 ? 'text-red-700 font-medium' : 'text-emerald-700 font-medium'}>
-              {openErrorsCount} open error(s)
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className={trialBalance.isBalanced ? 'text-emerald-700 font-medium' : 'text-amber-700 font-medium'}>
-              Trial Balance: {trialBalance.isBalanced ? 'Balanced' : 'Unbalanced'}
-            </span>
+            {rawRows.length === 0 && workingRows.length === 0 ? (
+              <span>No entries yet · Start at Step 1</span>
+            ) : (
+              <>
+                <span>{workingRows.length} entries</span>
+                <span aria-hidden="true">·</span>
+                <span className={openErrorsCount > 0 ? 'text-red-700 font-medium' : 'text-emerald-700 font-medium'}>
+                  {openErrorsCount} {openErrorsCount === 1 ? 'error' : 'errors'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className={trialBalance.isBalanced ? 'text-emerald-700 font-medium' : 'text-amber-700 font-medium'}>
+                  Trial Balance: {trialBalance.isBalanced ? 'Balanced' : 'Unbalanced'}
+                </span>
+              </>
+            )}
           </div>
 
-          {/* Zone 3: Google Sign-In + Quick Export */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Zone 3: Quick Guide + Google Sign-In + Quick Export */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-md hover:bg-slate-100 whitespace-nowrap shrink-0"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-emerald-700" />
+              <span className="hidden sm:inline">How It Works</span>
+              <span className="sm:hidden">Guide</span>
+            </button>
             <GoogleSignInButton
               user={googleUser}
               hasToken={Boolean(googleAccessToken)}
@@ -749,7 +798,7 @@ export default function App() {
               className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
-              Export Trial Balance
+              Export Excel
             </button>
           </div>
         </header>
@@ -779,6 +828,7 @@ export default function App() {
               formulaSuggestions={formulaSuggestions}
               auditTrail={auditTrail}
               onNavigate={setActiveTab}
+              onOpenHelp={() => setHelpOpen(true)}
             />
           )}
 
@@ -797,6 +847,7 @@ export default function App() {
               onAddWorkingRow={handleAddWorkingRow}
               onToggleExcludeRow={handleToggleExcludeRow}
               onClearAllEntries={handleClearAllEntries}
+              onNavigate={setActiveTab}
             />
           )}
 
@@ -804,13 +855,19 @@ export default function App() {
             <ValidationView
               issues={validationIssues}
               reviewerName={reviewerName}
+              hasEntries={workingRows.length > 0}
               onApproveIssue={handleApproveIssue}
               onRejectIssue={handleRejectIssue}
+              onNavigate={setActiveTab}
             />
           )}
 
           {activeTab === 'ledger' && (
-            <GeneralLedgerView accounts={ledgerAccounts} rawRows={workingRows} />
+            <GeneralLedgerView
+              accounts={ledgerAccounts}
+              rawRows={workingRows}
+              onNavigate={setActiveTab}
+            />
           )}
 
           {activeTab === 'formulas' && (
@@ -830,6 +887,7 @@ export default function App() {
               trialBalance={trialBalance}
               onApproveDiscrepancy={handleApproveDiscrepancy}
               onRejectDiscrepancy={handleRejectDiscrepancy}
+              onNavigate={setActiveTab}
             />
           )}
 
@@ -840,6 +898,7 @@ export default function App() {
               chartOfAccounts={chartOfAccounts}
               onToggleNormalBalance={handleToggleNormalBalance}
               onUpdateOpeningBalance={handleUpdateOpeningBalance}
+              onNavigate={setActiveTab}
             />
           )}
 
@@ -861,6 +920,12 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <HelpGuideModal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        onNavigate={setActiveTab}
+      />
     </div>
   );
 }

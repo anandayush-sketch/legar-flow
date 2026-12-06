@@ -127,7 +127,16 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({ records }) => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((rec) => {
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-10 px-4 text-center text-slate-500">
+                      {records.length === 0
+                        ? 'No history logged yet. Adding entries, approving fixes, or exporting reports creates permanent records here.'
+                        : 'No audit records match your current search or filter.'}
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((rec) => {
                   const isSelected = activeRecord?.auditId === rec.auditId;
                   return (
                     <tr
@@ -158,7 +167,7 @@ export const AuditTrailView: React.FC<AuditTrailViewProps> = ({ records }) => {
                       </td>
                     </tr>
                   );
-                })}
+                }))}
               </tbody>
             </table>
           </div>

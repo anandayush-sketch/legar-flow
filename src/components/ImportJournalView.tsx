@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardPaste,
   Download,
   FileSpreadsheet,
   Lock,
+  PenLine,
   Plus,
   Trash2,
   Upload,
@@ -23,6 +27,7 @@ import {
 import { formatCurrency, StatusIndicator } from './StatusIndicator';
 import { parseNumericAmount, roundCents } from '../engine/accountingEngine';
 import { ConfirmDialog } from './ConfirmDialog';
+import { NavTabId } from './OverviewDashboard';
 
 interface ManualLineDraft {
   id: string;
@@ -47,7 +52,10 @@ interface ImportJournalViewProps {
   onAddWorkingRow: () => void;
   onToggleExcludeRow: (rowId: string) => void;
   onClearAllEntries: () => void;
+  onNavigate: (tab: NavTabId) => void;
 }
+
+type InputChannel = 'manual' | 'upload' | 'paste' | 'gsheet';
 
 export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
   rawRows,
@@ -63,13 +71,16 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
   onAddWorkingRow,
   onToggleExcludeRow,
   onClearAllEntries,
+  onNavigate,
 }) => {
+  const [inputChannel, setInputChannel] = useState<InputChannel>('manual');
   const [viewMode, setViewMode] = useState<'working' | 'raw'>('working');
   const [pasteText, setPasteText] = useState('');
   const [previewRows, setPreviewRows] = useState<JournalEntryRow[] | null>(null);
   const [previewSource, setPreviewSource] = useState<string>('');
   const [importError, setImportError] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   // Manual Journal Entry Builder state
   const nextJeNumber = 1001 + new Set(rawRows.map((r) => r.journalEntryId).filter(Boolean)).size;
@@ -170,6 +181,9 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
     });
 
     onAddManualJournalEntry(mapped);
+    setSavedNotice(
+      `Added ${jeId.trim() || 'entry'} (${mapped.length} lines) to your Editable Working Copy and Locked Original Backup.`
+    );
 
     // Prepare next sequential JE ID and reset amounts/descriptions
     const nextNum = nextJeNumber + 1;
@@ -179,6 +193,71 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
       { id: `L1-${Date.now()}`, accountCode: '1010', accountName: 'Cash at Bank', description: '', debit: '', credit: '' },
       { id: `L2-${Date.now()}`, accountCode: '4010', accountName: 'Product Sales Revenue', description: '', debit: '', credit: '' },
     ]);
+  };
+
+  const applyExamplePreset = (preset: 'sale' | 'rent' | 'unbalanced') => {
+    setManualError(null);
+    if (preset === 'sale') {
+      setRefNumber('INV-101');
+      setLines([
+        {
+          id: `L1-${Date.now()}`,
+          accountCode: '1010',
+          accountName: 'Cash at Bank',
+          description: 'Customer payment received',
+          debit: '1000',
+          credit: '',
+        },
+        {
+          id: `L2-${Date.now()}`,
+          accountCode: '4010',
+          accountName: 'Product Sales Revenue',
+          description: 'Customer payment received',
+          debit: '',
+          credit: '1000',
+        },
+      ]);
+    } else if (preset === 'rent') {
+      setRefNumber('RENT-DEC');
+      setLines([
+        {
+          id: `L1-${Date.now()}`,
+          accountCode: '5020',
+          accountName: 'Office Rent Expense',
+          description: 'Monthly office lease payment',
+          debit: '850',
+          credit: '',
+        },
+        {
+          id: `L2-${Date.now()}`,
+          accountCode: '1010',
+          accountName: 'Cash at Bank',
+          description: 'Monthly office lease payment',
+          debit: '',
+          credit: '850',
+        },
+      ]);
+    } else {
+      setRefNumber('TEST-ERR');
+      setLines([
+        {
+          id: `L1-${Date.now()}`,
+          accountCode: '1010',
+          accountName: 'Cash at Bank',
+          description: 'Partial deposit (intentional mismatch to test Step 2)',
+          debit: '500',
+          credit: '',
+        },
+        {
+          id: `L2-${Date.now()}`,
+          accountCode: '4010',
+          accountName: 'Product Sales Revenue',
+          description: 'Partial deposit (intentional mismatch to test Step 2)',
+          debit: '',
+          credit: '450',
+        },
+      ]);
+    }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -258,6 +337,9 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
   const confirmImportPreview = () => {
     if (!previewRows) return;
     onImportCommit(previewRows, previewSource);
+    setSavedNotice(
+      `Imported ${previewRows.length} rows from ${previewSource}. Original copy locked and working grid ready.`
+    );
     setPreviewRows(null);
     setPasteText('');
     setViewMode('working');
@@ -268,10 +350,10 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Journal Entries & Data Import
+            Step 1: Add or Import Journal Entries
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Enter balanced journal entries manually, upload Excel/CSV files, paste spreadsheet rows, or import from Google Sheets.
+            Choose one method below to enter transactions. Every entry is saved safely before error checking and ledger grouping.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -286,7 +368,10 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
           {rawRows.length > 0 && (
             <button
               type="button"
-              onClick={() => setConfirmClearOpen(true)}
+              onClick={() => {
+                setSavedNotice(null);
+                setConfirmClearOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-md hover:bg-red-50 whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -296,22 +381,79 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
         </div>
       </div>
 
-      {/* Manual Journal Entry Builder */}
+      {savedNotice && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-emerald-900 font-medium">
+            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+            <span>{savedNotice}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('validation')}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-white border border-emerald-300 rounded-md hover:bg-emerald-50"
+            >
+              Step 2: Check Errors
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('ledger')}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800"
+            >
+              Step 3: General Ledger
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Clean Input Method Switcher */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-lg w-fit">
+        {(
+          [
+            { id: 'manual', label: 'Type Entry Manually', Icon: PenLine },
+            { id: 'upload', label: 'Upload Excel / CSV', Icon: Upload },
+            { id: 'paste', label: 'Paste from Excel', Icon: ClipboardPaste },
+            { id: 'gsheet', label: 'Import Google Sheet', Icon: FileSpreadsheet },
+          ] as const
+        ).map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              setInputChannel(id);
+              setImportError(null);
+            }}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              inputChannel === id
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Channel 1: Manual Journal Entry Builder */}
+      {inputChannel === 'manual' && (
       <form
         onSubmit={handleSubmitManualEntry}
         className="bg-white border border-slate-200 rounded-lg overflow-hidden"
       >
         <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Add Journal Entry Manually</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Type a Journal Entry Manually</h2>
             <p className="text-xs text-slate-500">
-              Record multi-line double-entry transactions directly into the journal ledger.
+              Double-entry rule: Total Debits should equal Total Credits (or click a quick example below to see how it works).
             </p>
           </div>
           <StatusIndicator
             label={
               manualTotalDebit === 0 && manualTotalCredit === 0
-                ? 'Awaiting Amounts'
+                ? 'Enter Debit & Credit'
                 : isManualBalanced
                   ? `Balanced ($${formatCurrency(manualTotalDebit)})`
                   : `Out of Balance ($${formatCurrency(Math.abs(manualDiff))})`
@@ -327,6 +469,31 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
         </div>
 
         <div className="p-5 space-y-4">
+          {/* Optional 1-Click Quick-Fill Examples for First-Time Users */}
+          <div className="flex flex-wrap items-center gap-2 pb-1">
+            <span className="text-[11px] font-medium text-slate-500">Try an example fill:</span>
+            <button
+              type="button"
+              onClick={() => applyExamplePreset('sale')}
+              className="px-2.5 py-1 text-[11px] font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded hover:bg-emerald-100"
+            >
+              Fill Example: Cash Sale ($1,000)
+            </button>
+            <button
+              type="button"
+              onClick={() => applyExamplePreset('rent')}
+              className="px-2.5 py-1 text-[11px] font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded hover:bg-slate-100"
+            >
+              Fill Example: Rent Expense ($850)
+            </button>
+            <button
+              type="button"
+              onClick={() => applyExamplePreset('unbalanced')}
+              className="px-2.5 py-1 text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded hover:bg-amber-100"
+            >
+              Fill Example: Unbalanced Entry (Test Error Check)
+            </button>
+          </div>
           {/* Header Fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
@@ -522,6 +689,7 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
           </div>
         </div>
       </form>
+      )}
 
       {importError && (
         <div
@@ -533,19 +701,19 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
         </div>
       )}
 
-      {/* Three Spreadsheet Import Channels */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between gap-4">
+      {/* Channel 2: Upload Excel or CSV */}
+      {inputChannel === 'upload' && (
+        <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">1. Upload Excel or CSV</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Upload an Excel or CSV File</h2>
             <p className="text-xs text-slate-600 mt-1">
-              Supports <span className="font-mono">.xlsx</span>, <span className="font-mono">.xls</span>, and <span className="font-mono">.csv</span> files with 9 standard journal columns.
+              Supports <span className="font-mono">.xlsx</span>, <span className="font-mono">.xls</span>, and <span className="font-mono">.csv</span> files. Not sure about columns? Click <strong>Download CSV Template</strong> at the top right.
             </p>
           </div>
-          <label className="flex flex-col items-center justify-center border border-dashed border-slate-300 rounded-md p-5 cursor-pointer hover:bg-slate-50 transition-colors">
-            <Upload className="w-5 h-5 text-slate-500 mb-2" />
-            <span className="text-xs font-medium text-slate-800">Select Spreadsheet File</span>
-            <span className="text-[11px] text-slate-500 mt-0.5">Previewed before committing</span>
+          <label className="flex flex-col items-center justify-center border border-dashed border-slate-300 rounded-md p-8 cursor-pointer hover:bg-slate-50 transition-colors">
+            <Upload className="w-6 h-6 text-slate-500 mb-2" />
+            <span className="text-xs font-medium text-slate-800">Click to Select Spreadsheet File</span>
+            <span className="text-[11px] text-slate-500 mt-0.5">You will preview all rows before anything is saved</span>
             <input
               type="file"
               accept=".xlsx,.xls,.csv,.tsv"
@@ -554,48 +722,80 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
             />
           </label>
         </section>
+      )}
 
-        <section className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between gap-4">
+      {/* Channel 3: Paste Rows */}
+      {inputChannel === 'paste' && (
+        <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
           <div>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-slate-900">2. Import from Google Sheets</h2>
-              <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
-            </div>
+            <h2 className="text-sm font-semibold text-slate-900">Paste Rows from Excel or Google Sheets</h2>
             <p className="text-xs text-slate-600 mt-1">
-              Paste a Google Sheets URL or ID to inspect sheet tabs and import rows directly.
+              Copy rows from any spreadsheet (columns: JE ID, Date, Account Code, Account Name, Description, Debit, Credit, Reference, Prepared By) and paste below.
             </p>
           </div>
+          <textarea
+            value={pasteText}
+            onChange={(e) => setPasteText(e.target.value)}
+            rows={4}
+            placeholder="JE-1001, 2026-12-06, 1010, Cash at Bank, Deposit, 5000, 0, DEP-1, Controller"
+            aria-label="Paste raw journal entry rows"
+            className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-md focus:outline-2 focus:outline-emerald-700"
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={handleParsePaste}
+              className="px-4 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 transition-colors"
+            >
+              Preview Pasted Rows
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Channel 4: Google Sheets */}
+      {inputChannel === 'gsheet' && (
+        <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Import Directly from Google Sheets</h2>
+              <p className="text-xs text-slate-600 mt-1">
+                Connect your Google account, paste your spreadsheet link or ID, and choose which tab to preview.
+              </p>
+            </div>
+            <FileSpreadsheet className="w-5 h-5 text-emerald-700 shrink-0" />
+          </div>
           {!googleAccessToken ? (
-            <div className="space-y-2.5">
-              <p className="text-xs text-slate-500">
-                Sign in with Google above or below to grant permission to read your spreadsheets.
+            <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-md p-4">
+              <p className="text-xs text-slate-600">
+                Sign in with Google to grant read/write permission for your spreadsheets.
               </p>
               <button
                 type="button"
                 onClick={onGoogleSignIn}
-                className="w-full px-3.5 py-2 text-xs font-medium text-slate-800 bg-slate-50 border border-slate-300 rounded-md hover:bg-slate-100"
+                className="px-4 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800"
               >
                 Connect Google Sheets Account
               </button>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              <div className="flex gap-2">
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={sheetUrlOrId}
                   onChange={(e) => setSheetUrlOrId(e.target.value)}
-                  placeholder="Spreadsheet URL or ID..."
+                  placeholder="Paste Google Sheets URL or Spreadsheet ID..."
                   aria-label="Google Spreadsheet URL or ID"
-                  className="flex-1 min-w-0 px-3 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-2 focus:outline-emerald-700"
+                  className="flex-1 min-w-0 px-3 py-2 text-xs border border-slate-300 rounded-md focus:outline-2 focus:outline-emerald-700"
                 />
                 <button
                   type="button"
                   onClick={handleLoadGoogleSheetTabs}
                   disabled={sheetsLoading || !sheetUrlOrId.trim()}
-                  className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
                 >
-                  {sheetsLoading ? 'Loading...' : 'Fetch Tabs'}
+                  {sheetsLoading ? 'Loading...' : 'Fetch Sheet Tabs'}
                 </button>
               </div>
               {sheetMeta && (
@@ -604,7 +804,7 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
                     value={selectedTab}
                     onChange={(e) => setSelectedTab(e.target.value)}
                     aria-label="Select Google Sheet tab"
-                    className="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+                    className="flex-1 px-2.5 py-2 text-xs border border-slate-300 rounded-md bg-white"
                   >
                     {sheetMeta.sheetTitles.map((t) => (
                       <option key={t} value={t}>
@@ -616,7 +816,7 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
                     type="button"
                     onClick={handlePreviewGoogleSheet}
                     disabled={sheetsLoading}
-                    className="px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 whitespace-nowrap"
+                    className="px-4 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 whitespace-nowrap"
                   >
                     Preview Tab
                   </button>
@@ -625,31 +825,7 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
             </div>
           )}
         </section>
-
-        <section className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">3. Paste Spreadsheet Rows</h2>
-            <p className="text-xs text-slate-600 mt-1">
-              Paste copied cells from Excel or Google Sheets (tab or comma separated).
-            </p>
-          </div>
-          <textarea
-            value={pasteText}
-            onChange={(e) => setPasteText(e.target.value)}
-            rows={3}
-            placeholder="JE-1001, 2026-12-06, 1010, Cash at Bank, Deposit, 5000, 0, DEP-1, Controller"
-            aria-label="Paste raw journal entry rows"
-            className="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-md focus:outline-2 focus:outline-emerald-700"
-          />
-          <button
-            type="button"
-            onClick={handleParsePaste}
-            className="w-full px-3.5 py-2 text-xs font-medium text-slate-800 bg-slate-100 border border-slate-300 rounded-md hover:bg-slate-200 transition-colors"
-          >
-            Preview Pasted Rows
-          </button>
-        </section>
-      </div>
+      )}
 
       {/* Import Preview Gate */}
       {previewRows && (
@@ -720,48 +896,55 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
       {/* Raw vs Working Data Grid */}
       <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md w-fit">
-            <button
-              type="button"
-              onClick={() => setViewMode('working')}
-              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
-                viewMode === 'working'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Working Journal Grid ({workingRows.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('raw')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-colors ${
-                viewMode === 'raw'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Lock className="w-3 h-3" />
-              Immutable Raw Snapshot ({rawRows.length})
-            </button>
+          <div className="space-y-1">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md w-fit">
+              <button
+                type="button"
+                onClick={() => setViewMode('working')}
+                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+                  viewMode === 'working'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Editable Working Copy ({workingRows.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('raw')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded transition-colors ${
+                  viewMode === 'raw'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Lock className="w-3 h-3" />
+                Locked Original Backup ({rawRows.length})
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              {viewMode === 'working'
+                ? 'Click any cell below to edit values safely. Your original entries stay locked in the backup tab.'
+                : 'Read-only original entries exactly as first added or uploaded.'}
+            </p>
           </div>
           {viewMode === 'working' && (
             <button
               type="button"
               onClick={onAddWorkingRow}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100 whitespace-nowrap self-start sm:self-auto"
             >
               <Plus className="w-3.5 h-3.5" />
-              Add Blank Row to Grid
+              Add Blank Row
             </button>
           )}
         </div>
 
         {displayedRows.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <p className="text-sm font-medium text-slate-900">No journal entries recorded yet</p>
+            <p className="text-sm font-medium text-slate-900">No journal entries yet</p>
             <p className="text-xs text-slate-500">
-              Use the Manual Journal Entry Builder above or upload an Excel/CSV/Google Sheet to populate your ledger.
+              Fill out the form above (or click a &ldquo;Fill Example&rdquo; button) and press <strong>Add Journal Entry</strong> to get started.
             </p>
           </div>
         ) : (

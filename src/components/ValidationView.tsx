@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Check, Sparkles, X, XCircle, Loader2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Sparkles, X, XCircle, Loader2 } from 'lucide-react';
 import { ValidationIssue } from '../types/accounting';
 import { StatusIndicator } from './StatusIndicator';
+import { NavTabId } from './OverviewDashboard';
 
 interface AiValidationNote {
   issueId: string;
@@ -12,15 +13,19 @@ interface AiValidationNote {
 interface ValidationViewProps {
   issues: ValidationIssue[];
   reviewerName: string;
+  hasEntries: boolean;
   onApproveIssue: (issue: ValidationIssue, overrideValue?: string | number, reason?: string) => void;
   onRejectIssue: (issue: ValidationIssue, reason?: string) => void;
+  onNavigate: (tab: NavTabId) => void;
 }
 
 export const ValidationView: React.FC<ValidationViewProps> = ({
   issues,
   reviewerName,
+  hasEntries,
   onApproveIssue,
   onRejectIssue,
+  onNavigate,
 }) => {
   const [tab, setTab] = useState<'all' | 'errors' | 'warnings'>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -73,21 +78,31 @@ export const ValidationView: React.FC<ValidationViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Automated Data Validation
+            Step 2: Check &amp; Fix Errors
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Errors and warnings are detected before General Ledger posting. No financial entry is modified without your explicit approval.
+            Automatically checks for missing accounts, bad dates, duplicates, and unbalanced entries. Nothing changes until you click Approve.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleRunAiExplain}
-          disabled={aiLoading || issues.length === 0}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
-        >
-          {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-          AI Audit Guidance
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleRunAiExplain}
+            disabled={aiLoading || issues.length === 0}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+          >
+            {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            Explain with AI
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('ledger')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 whitespace-nowrap"
+          >
+            Next: General Ledger
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Summary Bar */}
@@ -165,11 +180,27 @@ export const ValidationView: React.FC<ValidationViewProps> = ({
 
       {/* Issues List */}
       {filtered.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-lg p-8 text-center">
-          <p className="text-sm font-medium text-slate-900">No validation exceptions in this view</p>
-          <p className="text-xs text-slate-500 mt-1">
-            All journal lines satisfy structural, date, numeric, and double-entry balance rules.
+        <div className="bg-white border border-slate-200 rounded-lg p-8 text-center space-y-3">
+          <p className="text-sm font-medium text-slate-900">
+            {!hasEntries
+              ? 'No journal entries to check yet'
+              : 'No errors or warnings found'}
           </p>
+          <p className="text-xs text-slate-500">
+            {!hasEntries
+              ? 'Start at Step 1 to add or import journal entries, then return here to check for any mistakes.'
+              : 'All journal lines have valid dates, account codes, and balanced debits and credits.'}
+          </p>
+          <div>
+            <button
+              type="button"
+              onClick={() => onNavigate(!hasEntries ? 'import' : 'ledger')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800"
+            >
+              {!hasEntries ? 'Go to Step 1: Add Entries' : 'Continue to Step 3: General Ledger'}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-200">

@@ -1,22 +1,29 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Download, Search } from 'lucide-react';
-import { AccountCategory, GeneralLedgerAccount } from '../types/accounting';
+import { ArrowRight, ChevronDown, ChevronRight, Download, Search } from 'lucide-react';
+import { AccountCategory, GeneralLedgerAccount, JournalEntryRow } from '../types/accounting';
 import { exportGeneralLedgerCsv, exportGeneralLedgerXlsx } from '../engine/exportUtils';
 import { formatCurrency, StatusIndicator } from './StatusIndicator';
-import { JournalEntryRow } from '../types/accounting';
+import { NavTabId } from './OverviewDashboard';
 
 interface GeneralLedgerViewProps {
   accounts: GeneralLedgerAccount[];
   rawRows: JournalEntryRow[];
+  onNavigate: (tab: NavTabId) => void;
 }
 
-export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ accounts, rawRows }) => {
+export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({
+  accounts,
+  rawRows,
+  onNavigate,
+}) => {
   const [accountFilter, setAccountFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | AccountCategory>('ALL');
   const [txIdFilter, setTxIdFilter] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [expandedCode, setExpandedCode] = useState<string | null>('1010');
+  const [expandedCode, setExpandedCode] = useState<string | null>(
+    accounts[0]?.accountCode ?? null
+  );
 
   const filteredAccounts = useMemo(() => {
     return accounts
@@ -64,13 +71,13 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ accounts, 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Automated General Ledger
+            Step 3: General Ledger
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Deterministic account aggregation grouped by Chart of Accounts code. Expand any account to trace figures back to source journal lines.
+            Entries are grouped automatically by account. Click any account row below to see the exact transactions inside it.
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => exportGeneralLedgerCsv(filteredAccounts)}
@@ -82,10 +89,18 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ accounts, 
           <button
             type="button"
             onClick={() => exportGeneralLedgerXlsx(filteredAccounts, rawRows)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             Export Excel (.xlsx)
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('reconciliation')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 whitespace-nowrap"
+          >
+            Next: Match &amp; Reconcile
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -175,8 +190,10 @@ export const GeneralLedgerView: React.FC<GeneralLedgerViewProps> = ({ accounts, 
             <tbody className="divide-y divide-slate-200">
               {filteredAccounts.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500">
-                    No General Ledger accounts match the active filter criteria.
+                  <td colSpan={8} className="py-10 px-4 text-center text-slate-500">
+                    {accounts.length === 0
+                      ? 'No accounts posted yet. Add or import journal entries in Step 1 to populate the General Ledger.'
+                      : 'No General Ledger accounts match the active filter criteria.'}
                   </td>
                 </tr>
               ) : (
