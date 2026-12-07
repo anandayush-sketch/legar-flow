@@ -26,6 +26,13 @@ import {
 } from './types/accounting';
 import { STANDARD_CHART_OF_ACCOUNTS } from './engine/chartOfAccounts';
 import {
+  CLEAN_BALANCED_SAMPLE,
+  DEFAULT_CHART_OF_ACCOUNTS,
+  INITIAL_AUDIT_TRAIL,
+  INITIAL_FORMULA_SUGGESTIONS,
+  SAMPLE_JOURNAL_ENTRIES,
+} from './engine/sampleDataset';
+import {
   generateGeneralLedger,
   generateTrialBalance,
   parseNumericAmount,
@@ -81,12 +88,16 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
-  // Immutable raw snapshot vs human-approved working dataset (starts completely clean)
-  const [rawRows, setRawRows] = useState<JournalEntryRow[]>([]);
-  const [workingRows, setWorkingRows] = useState<JournalEntryRow[]>([]);
+  // Immutable raw snapshot vs human-approved working dataset (initialized with test dataset for testing)
+  const [rawRows, setRawRows] = useState<JournalEntryRow[]>(() =>
+    SAMPLE_JOURNAL_ENTRIES.map((r) => ({ ...r }))
+  );
+  const [workingRows, setWorkingRows] = useState<JournalEntryRow[]>(() =>
+    SAMPLE_JOURNAL_ENTRIES.map((r) => ({ ...r }))
+  );
   const [excludedRowIds, setExcludedRowIds] = useState<Set<string>>(() => new Set());
   const [chartOfAccounts, setChartOfAccounts] = useState<ChartAccount[]>(() =>
-    STANDARD_CHART_OF_ACCOUNTS.map((a) => ({ ...a }))
+    DEFAULT_CHART_OF_ACCOUNTS.map((a) => ({ ...a }))
   );
 
   // Persistent approval status maps & append-only audit trail
@@ -96,8 +107,10 @@ export default function App() {
   const [discrepancyStatuses, setDiscrepancyStatuses] = useState<
     Map<string, ReconciliationDiscrepancy['status']>
   >(() => new Map());
-  const [formulaSuggestions, setFormulaSuggestions] = useState<FormulaSuggestion[]>([]);
-  const [auditTrail, setAuditTrail] = useState<AuditTrailRecord[]>([]);
+  const [formulaSuggestions, setFormulaSuggestions] = useState<FormulaSuggestion[]>(
+    INITIAL_FORMULA_SUGGESTIONS
+  );
+  const [auditTrail, setAuditTrail] = useState<AuditTrailRecord[]>(INITIAL_AUDIT_TRAIL);
 
   // Google Workspace Auth state (in-memory token only)
   const [googleUser, setGoogleUser] = useState<User | null>(null);
@@ -256,10 +269,20 @@ export default function App() {
     });
   };
 
+  const handleLoadTestDataset = (mode: 'with-errors' | 'clean-balanced') => {
+    const src = mode === 'clean-balanced' ? CLEAN_BALANCED_SAMPLE : SAMPLE_JOURNAL_ENTRIES;
+    const label =
+      mode === 'clean-balanced' ? 'Clean Balanced Test Dataset (16 lines)' : 'Full Anomaly Test Dataset (26 lines)';
+    setChartOfAccounts(DEFAULT_CHART_OF_ACCOUNTS.map((a) => ({ ...a })));
+    setFormulaSuggestions(INITIAL_FORMULA_SUGGESTIONS);
+    handleImportCommit(src, label);
+  };
+
   const handleClearAllEntries = () => {
     const prevCount = rawRows.length;
     setRawRows([]);
     setWorkingRows([]);
+    setChartOfAccounts(STANDARD_CHART_OF_ACCOUNTS.map((a) => ({ ...a })));
     setExcludedRowIds(new Set());
     setIssueStatuses(new Map());
     setDiscrepancyStatuses(new Map());
@@ -269,7 +292,7 @@ export default function App() {
       originalAiOutput: `Cleared ${prevCount} journal entries.`,
       detectedError: 'User cleared active journal entries',
       aiSuggestedCorrection: 'N/A',
-      finalApprovedCorrection: 'Cleared raw snapshot and working grid to 0 entries.',
+      finalApprovedCorrection: 'Cleared raw snapshot, opening balances, and working grid to 0 entries.',
       reason: 'User confirmed Clear All Entries action',
       personResponsible: reviewerName,
       approvalStatus: 'Verified',
@@ -829,6 +852,7 @@ export default function App() {
               auditTrail={auditTrail}
               onNavigate={setActiveTab}
               onOpenHelp={() => setHelpOpen(true)}
+              onLoadTestDataset={handleLoadTestDataset}
             />
           )}
 
@@ -847,6 +871,7 @@ export default function App() {
               onAddWorkingRow={handleAddWorkingRow}
               onToggleExcludeRow={handleToggleExcludeRow}
               onClearAllEntries={handleClearAllEntries}
+              onLoadTestDataset={handleLoadTestDataset}
               onNavigate={setActiveTab}
             />
           )}

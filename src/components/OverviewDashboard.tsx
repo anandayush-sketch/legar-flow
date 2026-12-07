@@ -42,6 +42,7 @@ interface OverviewDashboardProps {
   auditTrail: AuditTrailRecord[];
   onNavigate: (tab: NavTabId) => void;
   onOpenHelp: () => void;
+  onLoadTestDataset: (mode: 'with-errors' | 'clean-balanced') => void;
 }
 
 export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
@@ -55,6 +56,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   auditTrail,
   onNavigate,
   onOpenHelp,
+  onLoadTestDataset,
 }) => {
   const openErrors = issues.filter((i) => i.severity === 'error' && i.status === 'pending');
   const openWarnings = issues.filter((i) => i.severity === 'warning' && i.status === 'pending');
@@ -185,14 +187,23 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 Follow the numbered steps in the left menu, or click below to enter your first transaction.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onOpenHelp}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-white border border-emerald-300 rounded-md hover:bg-emerald-50 whitespace-nowrap self-start sm:self-auto"
-            >
-              <HelpCircle className="w-3.5 h-3.5" />
-              Read Quick Accounting Guide
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => onLoadTestDataset('with-errors')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 rounded-md hover:bg-emerald-800 whitespace-nowrap"
+              >
+                Load Test Data
+              </button>
+              <button
+                type="button"
+                onClick={onOpenHelp}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-900 bg-white border border-emerald-300 rounded-md hover:bg-emerald-50 whitespace-nowrap"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+                Read Quick Accounting Guide
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div className="bg-white border border-emerald-200/80 rounded-md p-3.5 space-y-1">

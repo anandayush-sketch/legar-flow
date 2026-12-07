@@ -52,6 +52,7 @@ interface ImportJournalViewProps {
   onAddWorkingRow: () => void;
   onToggleExcludeRow: (rowId: string) => void;
   onClearAllEntries: () => void;
+  onLoadTestDataset: (mode: 'with-errors' | 'clean-balanced') => void;
   onNavigate: (tab: NavTabId) => void;
 }
 
@@ -71,6 +72,7 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
   onAddWorkingRow,
   onToggleExcludeRow,
   onClearAllEntries,
+  onLoadTestDataset,
   onNavigate,
 }) => {
   const [inputChannel, setInputChannel] = useState<InputChannel>('manual');
@@ -356,11 +358,35 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
             Choose one method below to enter transactions. Every entry is saved safely before error checking and ledger grouping.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              onLoadTestDataset('with-errors');
+              setSavedNotice(
+                'Loaded 26 test journal rows (including 5 sample errors to test Step 2 & Step 4).'
+              );
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md hover:bg-emerald-100 whitespace-nowrap"
+          >
+            Load Test Data (With Errors)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onLoadTestDataset('clean-balanced');
+              setSavedNotice(
+                'Loaded 16 clean balanced test journal rows with $0.00 Trial Balance difference.'
+              );
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap"
+          >
+            Load Clean Balanced Data
+          </button>
           <button
             type="button"
             onClick={downloadSampleTemplateCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             Download CSV Template
@@ -372,7 +398,7 @@ export const ImportJournalView: React.FC<ImportJournalViewProps> = ({
                 setSavedNotice(null);
                 setConfirmClearOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-md hover:bg-red-50 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-md hover:bg-red-50 whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Clear All Entries
